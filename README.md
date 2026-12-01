@@ -4,7 +4,19 @@
 
 本仓库是 [Clash Verge Rev](https://github.com/clash-verge-rev/clash-verge-rev) 的鸿蒙原生移植版。内核为 mihomo，界面沿用桌面版 Verge，在 HarmonyOS 7（API 26）手机上以原生方式运行。
 
+**当前版本：0.4.0**（versionCode 1000005）· 包名 `io.github.clashverge.ai` · HarmonyOS 7 / API 26 · arm64-v8a
+
 > 变更历史、移植过程与验证记录见 [CHANGELOG.md](CHANGELOG.md)。
+
+## 界面预览
+
+| 首页 | 代理 | 订阅 |
+|---|---|---|
+| ![首页](release/screenshots/shot-1-home.png) | ![代理](release/screenshots/shot-2-proxies.png) | ![订阅](release/screenshots/shot-3-profiles.png) |
+
+| 设置 | 规则 |
+|---|---|
+| ![设置](release/screenshots/shot-4-settings.png) | ![规则](release/screenshots/shot-5-rules.png) |
 
 ## 功能
 
@@ -30,20 +42,19 @@
 
 ### 安装包
 
-从 `release/` 目录获取与你的场景匹配的包：
-
 | 文件 | 用途 | 说明 |
 |---|---|---|
-| `clash-verge-ai-0.3.0-test-signed.hap` | 真机安装（调试） | 调试签名，设备需在 profile 白名单内 |
-| `clash-verge-ai-0.3.0-release-signed.hap` | 应用市场发布 | 发布签名，`app_gallery` 分发 |
-| `clash-verge-ai-0.3.0-unsigned.hap` | 模拟器 | 未签名，仅模拟器可直接安装 |
+| `clash-verge-ai-0.4.0-release-signed.app` | **应用市场提审** | 发布签名，`app_gallery` 分发；内层 HAP 已签名（缺签名块会被 993 拒收） |
+| `clash-verge-ai-0.4.0-release-signed.hap` | 发布签名 HAP | 与上者同源，便于自助分发 |
+| `test/clash-verge-ai-0.4.0-test-signed.hap` | 真机安装（调试） | 调试签名，设备需在 profile 白名单内 |
+| `clash-verge-ai-0.4.0-unsigned.hap` | 模拟器 | 未签名，仅模拟器可直接安装 |
 
-同名 `.app` 文件为应用市场提审用的打包格式。校验和见 `release/SHA256SUMS.txt`。
+测试包（debug 签名）单独放在 `release/test/` 子目录，避免与提审包混淆——AGC 按签名类型判定，debug 包会被《审核指南》第 3.5 项驳回。校验和见 `release/SHA256SUMS.txt`。
 
 安装命令（需已安装 DevEco Studio 的 `hdc` 工具）：
 
 ```bash
-hdc install -r clash-verge-ai-0.3.0-test-signed.hap
+hdc install -r release/test/clash-verge-ai-0.4.0-test-signed.hap
 ```
 
 也可以在 DevEco Studio 中打开 `app/` 目录，直接 `Run` 到手机。
@@ -78,6 +89,12 @@ hdc install -r clash-verge-ai-0.3.0-test-signed.hap
 
 开启虚拟网卡后，手机状态栏会出现 VPN 图标，表示流量已被接管。
 
+### 切换模式
+
+首页顶部可在 **规则 / 全局 / 直连** 之间切换，选择会持久化保存：订阅自带的 `mode` 不会覆盖你的选择，重启应用后依然生效。
+
+全局模式下所有流量都走 `GLOBAL` 策略组；应用会在该组当前指向 `DIRECT`/`REJECT` 时自动改选一个可用节点，避免"显示已连接却全部直连"。
+
 ### 更新订阅
 
 在 **订阅** 页点对应配置的刷新按钮即可重新拉取。更新不会改变你已选的节点。
@@ -109,9 +126,10 @@ hdc install -r clash-verge-ai-0.3.0-test-signed.hap
 前置：DevEco Studio 26.0.0.851（含 SDK API 26 / NDK / hvigor 6.26.8），Rust 工具链，Go 工具链（交叉编译内核用）。
 
 ```bash
-scripts/build-core.sh    # 编译 mihomo 内核 → out/
-scripts/build-web.sh     # 构建 Verge 前端 → rawfile/ui/
-scripts/build-hap.sh     # 打包 → entry-default-unsigned.hap
+scripts/build-core.sh            # 编译 mihomo 内核（进程内 c-shared）→ out/
+scripts/build-web.sh             # 构建 Verge 前端 → rawfile/ui/
+scripts/build-hap.sh             # 打包 → entry-default-unsigned.hap
+python3 scripts/gen_icons.py app # 生成分层应用图标（1024×1024 前景/背景）
 ```
 
 `PackageHap` 需要 Java。若系统未装 JDK，用 DevEco 自带的：
@@ -131,6 +149,17 @@ export JAVA_HOME=/Applications/DevEco-Studio.app/Contents/jbr/Contents/Home
 ```bash
 scripts/install-phone.sh
 ```
+
+### 打包提审用的 .app
+
+AGC 只接受 `.app` 分发包，且包内 HAP 必须自带签名块（否则报 993 Profile 文件非法）：
+
+```bash
+scripts/sign-package.sh app/entry/build/default/outputs/default/entry-default-unsigned.hap release release/clash-verge-ai-0.4.0-release-signed.hap
+scripts/pack-app.sh release/clash-verge-ai-0.4.0-release-signed.hap release release/clash-verge-ai-0.4.0-release-signed.app
+```
+
+重新上传前先递增 `app/AppScope/app.json5` 的 `versionCode`（AGC 不接受重复版本号）。
 
 ## 上架合规（AGC「鸿蒙生态规则检测」）
 
@@ -166,14 +195,27 @@ python3 scripts/gen_icons.py app
 
 ```
 app/                          HarmonyOS 应用工程（Stage 模型，API 26）
+  AppScope/resources/         应用级资源（分层图标、三语字符串）
   entry/src/main/ets/         ArkTS 界面与桥接层
   entry/src/main/cpp/         NAPI 原生模块
   entry/src/main/resources/   前端资源（rawfile）
+native/ohos-core/             mihomo 进程内加载的 C ABI 封装
 native-rs/verge-ohos-bridge/  Rust 桥接库（配置生成、订阅、内核管理）
-scripts/                      构建与安装脚本
+scripts/                      构建、签名、打包脚本（gen_icons.py 生成应用图标）
+docs/                         用户协议（中英文）
+web/                          云托管网页（用户协议页面 + 托管包）
+release/                      提审产物（.hap/.app）、产品截图、应用图标
 core/mihomo/                  内核源码
 sign/                         签名材料（不入库）
 ```
+
+
+## 已知限制
+
+- **虚拟网卡（TUN）数据面**仍需实机确认：系统 VPN 授权弹窗、系统路由接管与内核 TUN 栈在真机上是逐步验证的；若 TUN 不通，先用「系统代理」模式。
+- **分应用代理不可用**：`CONNECTIVITY_INTERNAL` 属系统权限，平台限制，应用已明确降级为不支持。
+- **不提供任何节点服务**：应用不含内置订阅或节点，需自行导入第三方订阅，并自行遵守所在地法律法规。
+- **仅支持 arm64-v8a**：未提供 32 位或 x86_64 产物。
 
 ## 致谢
 
