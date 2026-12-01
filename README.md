@@ -153,6 +153,15 @@ python3 scripts/gen_icons.py app
 > 注意：AGC 报告里「鸿蒙生态规则检测」是一个**检查项名称**，其"修改意见/详情"会列出具体违规子项。若重新上传后仍不通过，请以报告「详情」中的原文为准，对应到上表规则；常见还有「应用未配置图标的前景图和后景图」「应用名称/图标与系统默认相同」「非预期文件打包检测」等。
 > 另：修改代码后需重新打 release 签名的 `.app` 并重新上传；若 AGC 提示版本号已存在，递增 `AppScope/app.json5` 的 `versionCode`。
 
+## 用户协议 / User Agreement
+
+| 版本 | 文件 | 页面 |
+|---|---|---|
+| 简体中文（正式版本） | [docs/user-agreement.zh-CN.md](docs/user-agreement.zh-CN.md) | `web/agreement/index.html` |
+| English（译文） | [docs/user-agreement.en.md](docs/user-agreement.en.md) | `web/agreement/en.html` |
+
+两个语言版本内容一致，以中文版本为准。AGC 提审时「用户协议」链接使用云托管站点地址（见 `web/` 目录：托管包 `clash-verge-agreement-site.zip`，根目录 `index.html` 为默认首页，`en.html` 为英文版）。
+
 ## 工程结构
 
 ```
