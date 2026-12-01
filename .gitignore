@@ -10,3 +10,4 @@ sign/
 
 # AGC SDK config contains client_secret / api_key — never commit
 app/AppScope/agconnect-services.json
+.DS_Store
