@@ -1,5 +1,5 @@
-7d5b64415804857888df4232f10cba042603644d4c590c71ed49184ca866aea2  clash-verge-ai-0.4.0-release-signed.hap
-4316e90e2c0b6aa1e06dedce6c4eb5ac9c51fca5ed81595f874ab327fd013cd4  clash-verge-ai-0.4.0-test-signed.hap
-96ba159ebc7c4b490e0b46fb5fff9a8572f11840f13254bcc0897f1f4848f1d4  clash-verge-ai-0.4.0-unsigned.hap
-e3544d99797593443f9f906421405fa7f0ec4e47ce85bb31541948f9d7f989ee  clash-verge-ai-0.4.0-release-signed.app
-2bf46a8e25aa25b18b2156f2b321042cc33f1b457b77ae3a134ebc620713ca4c  clash-verge-ai-0.4.0-test-signed.app
+4c573c0ef3d8707d7a2ade751073674420404c1d8550b1af2d05545146aeb389  clash-verge-ai-0.4.0-release-signed.hap
+95950dfd613081baa84fe0f8668adf581a84500dc578a670865488bf8f046fdf  clash-verge-ai-0.4.0-release-signed.app
+04e92abe2a0c5199e9f0b6366b24769735eac625e69843f9fe1d256da2879557  clash-verge-ai-0.4.0-unsigned.hap
+640b0e347ae1b25230e663c91183863a70694ed65cf82bba3d8b8653c3782851  test/clash-verge-ai-0.4.0-test-signed.hap
+44a003ddc3d51396c3e15157a80188402aaab89b9a5147d0de8c7bdd9822fca6  test/clash-verge-ai-0.4.0-test-signed.app

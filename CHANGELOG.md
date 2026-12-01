@@ -27,7 +27,7 @@ strings with generic permission reasons, no explicit `bundleType`, and a stale
 | Localised names | `zh_CN` / `en_US` / `base` strings for `app_name`, ability label/description, and permission reasons in both `AppScope` and `entry`; reasons state concrete scenarios (subscription download, node connection, system VPN setup) and declare no personal-data collection |
 | App type | explicit `"bundleType": "app"` in `app.json5` |
 | Residue | `maxChildProcess: 8` removed (the core has been in-process since 0.3.0) |
-| Version | `versionCode` 1000003 → 1000004 (the rejected 1000003 upload may be registered in AGC) |
+| Version | `versionCode` 1000003 → 1000005 (the rejected uploads registered records; the `.app` outer `pack.info` had also lagged at 1000003 while the inner HAP said 1000004 — both now generated fresh at 1000005) |
 
 **Note on packaged sizes**: restool (`--icon-check`, on by default in this toolchain)
 re-scales icon resources to ≤512×512 during `CompileResource`. Verified against a pristine

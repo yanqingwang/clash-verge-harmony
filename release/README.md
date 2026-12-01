@@ -1,6 +1,6 @@
 # Clash Verge Harmony · release/ 产物说明
 
-**版本：0.4.0**（versionCode 1000004）· bundleName `io.github.clashverge.ai` · 构建日期 2026-12-01
+**版本：0.4.0**（versionCode 1000005）· bundleName `io.github.clashverge.ai` · 构建日期 2026-12-01
 
 ## 产物
 
@@ -8,8 +8,8 @@
 |---|---|---|
 | `clash-verge-ai-0.4.0-release-signed.hap` | **正式版（AppGallery 上架）** | release profile，`app_gallery` 分发，`clash_verge_prd.cer` + `clash_verge_prdRelease.p7b` |
 | `clash-verge-ai-0.4.0-release-signed.app` | 正式版 APP 分发包 | 同上，内层 HAP 已签名并通过校验 |
-| `clash-verge-ai-0.4.0-test-signed.hap` | **测试版（真机 `hdc install`）** | debug profile，含 3 台设备白名单 |
-| `clash-verge-ai-0.4.0-test-signed.app` | 测试版 APP 分发包 | 同上 |
+| `test/clash-verge-ai-0.4.0-test-signed.hap` | **测试版（真机 `hdc install`）** | debug profile，含 3 台设备白名单 |
+| `test/clash-verge-ai-0.4.0-test-signed.app` | 测试版 APP 分发包 | 同上 |
 | `clash-verge-ai-0.4.0-unsigned.hap` | 未签名 HAP | 供自行签名，仅模拟器可直接安装 |
 
 校验和见 `SHA256SUMS.txt`。
@@ -26,7 +26,7 @@
 真机调试安装用测试版：
 
 ```bash
-hdc install -r clash-verge-ai-0.4.0-test-signed.hap
+hdc install -r test/clash-verge-ai-0.4.0-test-signed.hap
 ```
 
 AppGallery 提审上传 `clash-verge-ai-0.4.0-release-signed.app`。
@@ -38,8 +38,8 @@ AppGallery 提审上传 `clash-verge-ai-0.4.0-release-signed.app`。
 详见仓库根目录 [CHANGELOG.md](../CHANGELOG.md) 的 `0.4.0` 一节。要点：
 
 - 包名改为 `io.github.clashverge.ai`
-- 修复上架「鸿蒙生态规则检测」不通过：分层图标（V 形前景 + 实色背景，`gen_icons.py` 生成）、三语应用名与权限说明、显式 `bundleType`、移除 `maxChildProcess`；versionCode 递增至 1000004
-- 修复订阅无法加载（`plugin:http` 分块协议）
+- 修复上架「鸿蒙生态规则检测」不通过：分层图标（V 形前景 + 实色背景，`gen_icons.py` 生成）、三语应用名与权限说明、显式 `bundleType`、移除 `maxChildProcess`；versionCode 递增至 1000005（pack.info 与内层 HAP 版本一致；此前 APP 外层 pack.info 滞留 1000003）
+- 修复上传被判定 debug 版的问题：测试包（debug 签名）移入 `test/` 子目录，提审只保留 release 包
 - 修复 IP 信息无法解析，并让查询走代理
 - 修复代理模式切换后被回退
 - 修复全局模式下流量实际直连（`GLOBAL` 未指向节点）

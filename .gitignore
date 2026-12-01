@@ -4,6 +4,8 @@ out/
 node_modules/
 release/*.hap
 release/*.app
+release/test/*.hap
+release/test/*.app
 sign/
 
 # AGC SDK config contains client_secret / api_key — never commit
