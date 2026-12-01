@@ -1,7 +1,10 @@
 import { webview } from '@kit.ArkWeb'
 import bridge from 'libentry.so'
+import BuildProfile from 'BuildProfile'
 import common from '@ohos.app.ability.common'
+import Want from '@ohos.app.ability.Want'
 import { hilog } from '@kit.PerformanceAnalysisKit'
+import { BusinessError } from '@kit.BasicServicesKit'
 import { VergeBridge } from '../bridge/verge-bridge'
 
 const DOMAIN = 0x0666
@@ -93,6 +96,24 @@ struct Index {
       path.endsWith('.ttf') || path.endsWith('.webp') || path.endsWith('.svg')
   }
 
+  /** Hand an outbound URL to the system browser, keeping the app shell intact. */
+  private openExternally(url: string): void {
+    const want: Want = {
+      action: 'ohos.want.action.viewData',
+      entities: ['entity.system.browsable'],
+      uri: url,
+    }
+    try {
+      const ctx = getContext(this) as common.UIAbilityContext
+      ctx.startAbility(want).catch((e: BusinessError) => {
+        hilog.warn(DOMAIN, 'Index', 'openExternally failed: %{public}s', e.message ?? JSON.stringify(e))
+      })
+      hilog.info(DOMAIN, 'Index', 'openExternally: %{public}s', url)
+    } catch (e) {
+      hilog.warn(DOMAIN, 'Index', 'openExternally threw: %{public}s', JSON.stringify(e))
+    }
+  }
+
   private intercept(url: string): WebResourceResponse {
     const prefix = APPASSETS
     if (!url.startsWith(prefix)) return this.notFound()
@@ -122,12 +143,17 @@ struct Index {
 
   build() {
     Column() {
-      Text(this.bridgeInfo)
-        .fontSize(12)
-        .fontColor('#3fb950')
-        .padding(4)
-        .width('100%')
-        .backgroundColor('#161b22')
+      // Diagnostics strip: debug/test builds only. It is a development aid
+      // (bridge version, ping, core state) and pushes the whole UI down, so
+      // release packages must not show it.
+      if (BuildProfile.DEBUG) {
+        Text(this.bridgeInfo)
+          .fontSize(12)
+          .fontColor('#3fb950')
+          .padding(4)
+          .width('100%')
+          .backgroundColor('#161b22')
+      }
 
       Web({ src: APPASSETS, controller: this.controller })
         .layoutWeight(1)
@@ -149,6 +175,18 @@ struct Index {
         })
         .onInterceptRequest((event) => {
           return this.intercept(event.request.getRequestUrl())
+        })
+        .onLoadIntercept((event) => {
+          // The React UI is served from https://appassets.local/. Everything
+          // else is an outbound link (site-test tiles, docs, release notes).
+          // Without this the WebView navigated away to that site and — because
+          // onInterceptRequest 404s any non-appassets URL — landed on an error
+          // page with the app UI gone and no way back.
+          const url = event.data.getRequestUrl()
+          if (url.startsWith(APPASSETS)) return false
+          if (!url.startsWith('http://') && !url.startsWith('https://')) return false
+          this.openExternally(url)
+          return true // keep the WebView where it is
         })
         .onConsole((event) => {
           hilog.info(DOMAIN, 'WebConsole', '%{public}s', event.message.getMessage())

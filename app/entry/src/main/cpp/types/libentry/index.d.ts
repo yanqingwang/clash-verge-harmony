@@ -6,6 +6,7 @@ export const coreStop: () => number
 export const coreStatus: () => number
 export const coreWaitReady: (timeoutMs: number) => number
 export const coreRestGet: (path: string) => string
+export const coreRestApply: (method: string, path: string, body: string) => number
 export const subscriptionFetch: (url: string, outPath: string) => number
 export const lastError: () => string
 export const coreStartEmbedded: (configPath: string, homeDir: string) => number

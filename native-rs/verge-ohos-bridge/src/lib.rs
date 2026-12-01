@@ -149,6 +149,38 @@ pub unsafe extern "C" fn verge_core_rest_get(
     (n + 1) as i64
 }
 
+/// Remember the runtime config path so REST calls can reach a core that was
+/// started in another process (the VPN extension hosts its own mihomo).
+#[no_mangle]
+pub unsafe extern "C" fn verge_core_remember_config(path: *const c_char) -> i32 {
+    match str_in(path) {
+        Ok(p) => {
+            core::remember_runtime_config(&p);
+            0
+        }
+        Err(e) => {
+            set_last_error(&e);
+            -1
+        }
+    }
+}
+
+/// Mutating core REST call (PUT/POST/PATCH); returns 0 on success, -1 on error.
+#[no_mangle]
+pub unsafe extern "C" fn verge_core_rest_apply(
+    method: *const c_char,
+    path: *const c_char,
+    body: *const c_char,
+) -> i32 {
+    let r = (|| {
+        let m = str_in(method)?;
+        let p = str_in(path)?;
+        let b = str_in(body)?;
+        core::rest_apply_json(&m, &p, &b).map(|_| ())
+    })();
+    err_code(r)
+}
+
 /// Fetch a subscription URL to `out_path`; returns bytes written or -1.
 #[no_mangle]
 pub unsafe extern "C" fn verge_subscription_fetch(

@@ -20,6 +20,8 @@ package main
 import "C"
 
 import (
+	"os"
+	"path/filepath"
 	"sync"
 
 	"github.com/metacubex/mihomo/constant"
@@ -27,12 +29,25 @@ import (
 	"github.com/metacubex/mihomo/hub"
 	"github.com/metacubex/mihomo/hub/executor"
 	"github.com/metacubex/mihomo/log"
+	"github.com/sirupsen/logrus"
 )
 
 var (
 	coreMu      sync.Mutex
 	coreRunning bool
 )
+
+// redirectLog keeps the core's own log next to the config: in an extension
+// process stdout is not forwarded to hilog, so a failed listener (e.g. the
+// tun) would otherwise vanish with no trace.
+func redirectLog(home string) {
+	f, err := os.OpenFile(filepath.Join(home, "verge-core.log"),
+		os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o644)
+	if err != nil {
+		return
+	}
+	logrus.SetOutput(f)
+}
 
 // verge_core_start_embedded starts mihomo from homeDir/configPath.
 // Returns 0 on success, -1 for a home-dir init failure, -2 for a config
@@ -51,6 +66,8 @@ func verge_core_start_embedded(configPath *C.char, homeDir *C.char) C.int {
 
 	constant.SetHomeDir(home)
 	constant.SetConfig(cfg)
+	redirectLog(home)
+	log.Infoln("verge ohos: pid %d starting %s (home %s)", os.Getpid(), cfg, home)
 	if err := config.Init(home); err != nil {
 		log.Errorln("verge ohos: config.Init(%s): %s", home, err.Error())
 		return -1

@@ -29,6 +29,19 @@ fi
 mkdir -p "$CORE_SRC/cmd/verge-ohos" "$ROOT/out"
 cp "$ROOT/native/ohos-core/main.go" "$CORE_SRC/cmd/verge-ohos/main.go"
 
+# OHOS injects the tun fd from the VPN extension; SELinux denies fstat() on it
+# and gVisor's fdbased.IsSocketFD() treats that as a fatal error, so the tun
+# stack never comes up. Patch the module cache copy before building.
+MODCACHE=$(env GOROOT="$TOOLCHAIN" PATH="$TOOLCHAIN/bin:$PATH" GOTOOLCHAIN=local \
+  go env GOMODCACHE)
+GV_DIR=$(ls -d "$MODCACHE"/github.com/metacubex/gvisor@* 2>/dev/null | head -1)
+if [ -n "$GV_DIR" ]; then
+  python3 "$ROOT/scripts/patch-gvisor-ohos-fstat.py" "$GV_DIR"
+else
+  echo ">> gvisor module not in $MODCACHE; run scripts/build-core.sh first" >&2
+  exit 1
+fi
+
 cd "$CORE_SRC"
 env \
   GOROOT="$TOOLCHAIN" \

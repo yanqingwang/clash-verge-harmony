@@ -17,6 +17,8 @@ typedef int (*fn_core_stop)(void);
 typedef int (*fn_core_status)(void);
 typedef int (*fn_core_wait_ready)(unsigned long long);
 typedef long long (*fn_core_rest_get)(const char *, char *, unsigned long);
+typedef int (*fn_core_rest_apply)(const char *, const char *, const char *);
+typedef int (*fn_core_remember_config)(const char *);
 typedef long long (*fn_subscription_fetch)(const char *, const char *);
 typedef const char *(*fn_last_error)(void);
 // In-process mihomo (HarmonyOS denies execve on app files, so the core is a
@@ -35,6 +37,8 @@ static fn_core_stop g_core_stop = nullptr;
 static fn_core_status g_core_status = nullptr;
 static fn_core_wait_ready g_core_wait_ready = nullptr;
 static fn_core_rest_get g_core_rest_get = nullptr;
+static fn_core_rest_apply g_core_rest_apply = nullptr;
+static fn_core_remember_config g_core_remember_config = nullptr;
 static fn_subscription_fetch g_subscription_fetch = nullptr;
 static fn_last_error g_last_error = nullptr;
 
@@ -98,6 +102,8 @@ static bool ensure_bridge() {
     g_core_status = nullptr;
     g_core_wait_ready = nullptr;
     g_core_rest_get = nullptr;
+    g_core_rest_apply = nullptr;
+    g_core_remember_config = nullptr;
     g_subscription_fetch = nullptr;
   g_last_error = nullptr;
   }
@@ -112,6 +118,10 @@ static bool ensure_bridge() {
   g_core_status = (fn_core_status)dlsym(g_bridge, "verge_core_status");
   g_core_wait_ready = (fn_core_wait_ready)dlsym(g_bridge, "verge_core_wait_ready");
   g_core_rest_get = (fn_core_rest_get)dlsym(g_bridge, "verge_core_rest_get");
+  // Optional additions (P4): absent in older bridge builds, guarded at use.
+  g_core_rest_apply = (fn_core_rest_apply)dlsym(g_bridge, "verge_core_rest_apply");
+  g_core_remember_config =
+      (fn_core_remember_config)dlsym(g_bridge, "verge_core_remember_config");
   g_subscription_fetch =
       (fn_subscription_fetch)dlsym(g_bridge, "verge_subscription_fetch");
   g_last_error =
@@ -232,6 +242,24 @@ static napi_value JsCoreRestGet(napi_env env, napi_callback_info info) {
   return out;
 }
 
+// PUT/POST/PATCH a core REST path with a JSON body (e.g. node selection).
+// Returns 0 on success, -1 on error (message via lastError()).
+static napi_value JsCoreRestApply(napi_env env, napi_callback_info info) {
+  size_t argc = 3;
+  napi_value argv[3];
+  napi_get_cb_info(env, info, &argc, argv, nullptr, nullptr);
+  std::string method = GetStringArg(env, argc, argv, 0, "PUT");
+  std::string path = GetStringArg(env, argc, argv, 1);
+  std::string body = GetStringArg(env, argc, argv, 2, "");
+  int rc = -1;
+  if (ensure_bridge() && g_core_rest_apply) {
+    rc = g_core_rest_apply(method.c_str(), path.c_str(), body.c_str());
+  }
+  napi_value out;
+  napi_create_int32(env, rc, &out);
+  return out;
+}
+
 static napi_value JsSubscriptionFetch(napi_env env, napi_callback_info info) {
   size_t argc = 2;
   napi_value argv[2];
@@ -256,6 +284,14 @@ static napi_value JsCoreStartEmbedded(napi_env env, napi_callback_info info) {
   int rc = -2; // library load failure
   if (ensure_core()) {
     rc = g_core_start_embedded(cfg.c_str(), home.c_str());
+    // The VPN extension hosts its own core; remembering the config path here
+    // lets coreRestGet reach it over the external controller (different
+    // process, same loopback). The bridge symbols load lazily, and the
+    // extension process calls nothing before this, so ensure_bridge() must
+    // run here or the remember call is silently skipped.
+    if (rc == 0 && ensure_bridge() && g_core_remember_config) {
+      g_core_remember_config(cfg.c_str());
+    }
   } else {
     const char *dl = dlerror();
     OH_LOG_Print(LOG_APP, LOG_ERROR, 0x0666, "VergeNAPI",
@@ -312,6 +348,8 @@ static napi_value Init(napi_env env, napi_value exports) {
       {"coreWaitReady", nullptr, JsCoreWaitReady, nullptr, nullptr, nullptr,
        napi_default, nullptr},
       {"coreRestGet", nullptr, JsCoreRestGet, nullptr, nullptr, nullptr,
+       napi_default, nullptr},
+      {"coreRestApply", nullptr, JsCoreRestApply, nullptr, nullptr, nullptr,
        napi_default, nullptr},
       {"subscriptionFetch", nullptr, JsSubscriptionFetch, nullptr, nullptr,
        nullptr, napi_default, nullptr},

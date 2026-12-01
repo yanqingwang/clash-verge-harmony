@@ -116,7 +116,10 @@ pub fn status() -> Result<i32, String> {
 
 fn get_json(base: &str, secret: &str, path: &str) -> Result<String, String> {
     let resp = ureq::get(&format!("{base}{path}"))
-        .timeout(Duration::from_secs(2))
+        // Delay probes (`/proxies/{name}/delay`) keep the connection open
+        // until the upstream answers or the node times out, so this must be
+        // generous — 2 s produced false "Timeout" results on slow nodes.
+        .timeout(Duration::from_secs(10))
         .set("Authorization", &format!("Bearer {secret}"))
         .call()
         .map_err(|e| e.to_string())?;
@@ -163,6 +166,58 @@ pub fn rest_get(path: &str) -> Result<String, String> {
         }
     }
     rest_by_runtime_config(path)
+}
+
+fn rest_apply(
+    method: &str,
+    path: &str,
+    body: &str,
+) -> Result<String, String> {
+    let (controller, secret) = {
+        let guard = CORE.lock().map_err(|e| e.to_string())?;
+        match guard.as_ref() {
+            Some(h) => (h.controller.clone(), h.secret.clone()),
+            None => {
+                let cfg_path = {
+                    let g = RUNTIME_CONFIG_PATH.lock().map_err(|e| e.to_string())?;
+                    g.clone().ok_or("core not started")?
+                };
+                let yaml = std::fs::read_to_string(&cfg_path)
+                    .map_err(|e| format!("read runtime config: {e}"))?;
+                let map: Mapping = serde_yaml::from_str(&yaml)
+                    .map_err(|e| format!("parse runtime config: {e}"))?;
+                let controller = super::config::external_controller(&map)
+                    .ok_or("runtime config has no external-controller")?;
+                let secret = super::config::secret(&map).unwrap_or_default();
+                (format!("http://{controller}"), secret)
+            }
+        }
+    };
+    let agent = ureq::AgentBuilder::new()
+        .timeout(Duration::from_secs(10))
+        .build();
+    let req = match method {
+        "PUT" => agent.put(&format!("{controller}{path}")),
+        "POST" => agent.post(&format!("{controller}{path}")),
+        "PATCH" => agent.patch(&format!("{controller}{path}")),
+        other => return Err(format!("unsupported method {other}")),
+    };
+    let resp = req
+        .set("Authorization", &format!("Bearer {secret}"))
+        .set("Content-Type", "application/json")
+        .send_string(body)
+        .map_err(|e| e.to_string())?;
+    let mut out = String::new();
+    resp.into_reader()
+        .take(1 << 20)
+        .read_to_string(&mut out)
+        .map_err(|e| e.to_string())?;
+    Ok(out)
+}
+
+/// Mutating REST call (e.g. PUT /proxies/{group} to select a node).
+pub fn rest_apply_json(method: &str, path: &str, body: &str) -> Result<String, String> {
+    rest_apply(method, path, body)
 }
 
 #[cfg(test)]
